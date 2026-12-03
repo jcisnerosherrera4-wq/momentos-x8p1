@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Momentos · Sobre ella</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#233B63"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Momentos"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#111318;--pn:#191B22;--cd:#1B1E27;--c2:#232A37;--n:#233B63;--b:#416A9C;--b2:#7896BD;--tx:#F1F3F7;--t2:#9BA6B7;--bd:#303847}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;display:flex;min-height:100vh}
@@ -39,11 +40,11 @@ h1{margin:0 0 4px;font-size:26px}h2{font-size:17px;margin:22px 0 10px}h3{margin:
 <aside><div class="row" style="padding:6px 8px 14px"><b class="lb">Momentos</b></div></aside>
 <main><div class="top"><button class="btn" id="mb" data-a="mob">☰</button><button class="btn" data-a="col" title="Plegar menú">⇔</button><input id="q" placeholder="Buscar…"></div><div id="v"></div></main>
 <button class="fab" data-a="plus">+</button>
-<div class="menu" id="mn"><button class="nav" data-a="new" data-t="moment">Nuevo momento</button><button class="nav" data-a="new" data-t="detail">Nuevo dato sobre ella</button><button class="nav" data-a="new" data-t="photo">Nueva fotografía</button><button class="nav" data-a="new" data-t="note">Nueva nota</button></div>
+<div class="menu" id="mn"><button class="nav" data-a="new" data-t="moment">Nuevo momento</button><button class="nav" data-a="new" data-t="detail">Nuevo dato sobre ella</button><button class="nav" data-a="new" data-t="photo">Nueva fotografía</button><button class="nav" data-a="new" data-t="song">Nueva canción</button><button class="nav" data-a="new" data-t="date">Nueva fecha importante</button></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const NAV=[['home','⌂','Inicio'],['det','✦','Sobre ella'],['mom','◷','Momentos'],['gal','▦','Galería'],['not','✎','Notas'],['set','⚙','Configuración']];
+const NAV=[['home','⌂','Inicio'],['det','✦','Sobre ella'],['mom','◷','Momentos'],['gal','▦','Galería'],['son','♪','Canciones'],['fec','◆','Fechas'],['set','⚙','Configuración']];
 let db,D=[],view='home',q='',yr='',cat='',alb='',mmode='list',cm=new Date(),csel='';
 const uid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),today=()=>now().slice(0,10);
 const req=r=>new Promise((o,e)=>{r.onsuccess=()=>o(r.result);r.onerror=()=>e(r.error)});
@@ -78,14 +79,15 @@ const refOpts=()=>[['','Ninguno'],...live('moment').map(m=>[m.id,'Momento: '+m.t
 const FM={
  moment:['Momento',[{k:'title',l:'Título',req:1},{k:'date',l:'Fecha',t:'date',req:1},{k:'place',l:'Lugar'},{k:'desc',l:'Descripción',t:'a'},{k:'tags',l:'Etiquetas (separadas por coma)',tags:1},{k:'fav',l:'Favorito',t:'c'},{k:'f',l:'Fotografías',t:'file'}]],
  detail:['Dato sobre ella',[{k:'title',l:'Título',req:1},{k:'cat',l:'Categoría',t:'s',o:catOpts()},{k:'desc',l:'Descripción',t:'a'},{k:'date',l:'Fecha de registro',t:'date'},{k:'f',l:'Fotografías',t:'file'}]],
- note:['Nota',[{k:'title',l:'Título',req:1},{k:'body',l:'Contenido',t:'a'},{k:'fav',l:'Favorita',t:'c'}]]};
+ song:['Canción',[{k:'title',l:'Canción',req:1},{k:'artist',l:'Artista'},{k:'link',l:'Enlace para escucharla (opcional)',t:'url'},{k:'desc',l:'Por qué es especial',t:'a'},{k:'fav',l:'Destacada',t:'c'}],'a'],
+ date:['Fecha importante',[{k:'title',l:'Qué se recuerda o celebra',req:1},{k:'date',l:'Fecha',t:'date',req:1},{k:'yearly',l:'Se repite cada año',t:'c'},{k:'desc',l:'Descripción',t:'a'}],'a']};
 function edit(t,id){
  if(t=='photo'){const p=id&&by(id);const fs=[{k:'title',l:'Título'},{k:'date',l:'Fecha',t:'date'},{k:'album',l:'Álbum',t:'s',o:[['','Sin álbum'],...live('album').map(a=>[a.id,a.name])]},{k:'ref',l:'Relacionar con',t:'s',o:refOpts()},{k:'f',l:p?'Cambiar imagen (opcional)':'Imágenes',t:'file',one:!!p}];
   return form(p?'Editar fotografía':'Nueva fotografía',fs,p||{date:today()},async(o,files)=>{const {f,...r}=o;if(p){let n={...p,...r};if(files[0])n={...await addPhoto(files[0],{},p.id),...r,created:p.created};await save(n)}else{if(!files.length)throw Error('Selecciona al menos una imagen');await addPhotos(files,r)}})}
  if(t=='cat'){const c=id&&by(id);return form(c?'Renombrar categoría':'Nueva categoría',[{k:'name',l:'Nombre',req:1}],c||{},async o=>save({...(c||{id:uid(),type:'cat'}),...o}))}
  if(t=='album')return form('Nuevo álbum',[{k:'name',l:'Nombre',req:1}],{},async o=>save({id:uid(),type:'album',...o}));
  const [ti,fs]=FM[t],it=id&&by(id);
- form((it?'Editar ':'Nuevo ')+ti.toLowerCase(),fs,it||{date:today(),fav:false},async(o,files)=>{const {f,...r}=o,n={...(it||{id:uid(),type:t}),...r};await save(n);await addPhotos(files,{ref:n.id,date:r.date||today()})})}
+ form((it?'Editar ':(FM[t][2]=='a'?'Nueva ':'Nuevo '))+ti.toLowerCase(),fs,it||{date:today(),fav:false},async(o,files)=>{const {f,...r}=o,n={...(it||{id:uid(),type:t}),...r};await save(n);await addPhotos(files,{ref:n.id,date:r.date||today()})})}
 const act=i=>`<div class="row" style="margin-top:10px">${'fav' in i?`<button class="btn sm" data-a="fav" data-id="${i.id}">${i.fav?'★':'☆'}</button>`:''}<button class="btn sm" data-a="edit" data-t="${i.type}" data-id="${i.id}">Editar</button><button class="btn sm" data-a="del" data-id="${i.id}">Eliminar</button></div>`;
 const empty=(m,t)=>`<div class="empty">${m}${t?`<p><button class="p" data-a="new" data-t="${t}">Agregar</button></p>`:''}</div>`;
 /* vistas */
@@ -116,12 +118,12 @@ async function syncNow(){if(!sb||!usr||S.busy)return;if(!navigator.onLine)return
  S.busy=false;if(conf)toast('Conflicto: se conservó la versión más reciente');if(pulled)render();else upd()}
 const momCard=m=>{const p=photosOf(m.id)[0];return `<div class="card">${p?`<img src="${p.thumb}" data-a="open" data-id="${p.id}">`:''}<b>${m.fav?'★ ':''}${esc(m.title)}</b><div class="sub">${fd(m.date)}${m.place?' · '+esc(m.place):''}</div><p>${esc((m.desc||'').slice(0,110))}</p>${(m.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join(' ')}${act(m)}</div>`};
 const V={
- home(){const ms=live('moment').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4),rc=D.filter(i=>!i.del&&i.type!='cat'&&i.type!='album').sort((a,b)=>b.mod.localeCompare(a.mod)).slice(0,5);
+ home(){const ms=live('moment').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4),rc=D.filter(i=>!i.del&&i.type!='cat'&&i.type!='album'&&i.type!='note').sort((a,b)=>b.mod.localeCompare(a.mod)).slice(0,5);
   return `<h1>Sobre ella</h1><div class="sub">Un espacio para guardar lo que no quiero olvidar</div><p>${sync()}</p>
-  <div class="grid">${[['Momentos','moment'],['Salidas','out'],['Notas','note'],['Detalles sobre ella','detail']].map(s=>`<div class="card s"><div class="st">${s[1]=='out'?new Set(live('moment').map(m=>m.date)).size:live(s[1]).length}</div>${s[0]}</div>`).join('')}</div>
-  <h2>Accesos rápidos</h2><div class="row">${[['Nuevo momento','moment'],['Información sobre ella','detail'],['Subir fotografía','photo'],['Crear nota','note']].map(s=>`<button class="p" data-a="new" data-t="${s[1]}">${s[0]}</button>`).join('')}</div>
+  <div class="grid">${[['Momentos','moment'],['Canciones','song'],['Fechas importantes','date'],['Detalles sobre ella','detail']].map(s=>`<div class="card s"><div class="st">${s[1]=='out'?new Set(live('moment').map(m=>m.date)).size:live(s[1]).length}</div>${s[0]}</div>`).join('')}</div>
+  <h2>Accesos rápidos</h2><div class="row">${[['Nuevo momento','moment'],['Información sobre ella','detail'],['Subir fotografía','photo'],['Agregar canción','song'],['Agregar fecha','date']].map(s=>`<button class="p" data-a="new" data-t="${s[1]}">${s[0]}</button>`).join('')}</div>
   <h2>Recuerdos recientes</h2>${ms.length?`<div class="grid">${ms.map(momCard).join('')}</div>`:empty('Aún no hay momentos.','moment')}
-  <h2>Actividad reciente</h2>${rc.length?rc.map(i=>`<div class="sub">${{moment:'Momento',detail:'Dato',photo:'Foto',note:'Nota'}[i.type]}: ${esc(i.title||'(sin título)')} · ${new Date(i.mod).toLocaleString('es-MX')}</div>`).join(''):'<div class="sub">Sin actividad todavía.</div>'}`},
+  <h2>Actividad reciente</h2>${rc.length?rc.map(i=>`<div class="sub">${{moment:'Momento',detail:'Dato',photo:'Foto',song:'Canción',date:'Fecha'}[i.type]}: ${esc(i.title||'(sin título)')} · ${new Date(i.mod).toLocaleString('es-MX')}</div>`).join(''):'<div class="sub">Sin actividad todavía.</div>'}`},
  det(){const cs=live('cat'),ds=live('detail').filter(d=>(!cat||d.cat==cat)&&hit(d));
   return `<h1>Sobre ella</h1><div class="row"><button class="btn sm ${cat?'':'on'}" data-a="cat" data-id="">Todas</button>${cs.map(c=>`<span class="row" style="gap:2px"><button class="btn sm" style="${cat==c.id?'background:var(--n)':''}" data-a="cat" data-id="${c.id}">${esc(c.name)}</button>${cat==c.id?`<button class="btn sm" data-a="edit" data-t="cat" data-id="${c.id}">✎</button><button class="btn sm" data-a="del" data-id="${c.id}">🗑</button>`:''}</span>`).join('')}<button class="p sm" data-a="new" data-t="cat">+ Categoría</button><button class="p sm" data-a="new" data-t="detail">+ Dato</button></div><br>
   ${ds.length?`<div class="grid">${ds.map(d=>`<div class="card"><span class="tag">${esc(by(d.cat)?.name||'Sin categoría')}</span><p><b>${esc(d.title)}</b></p><div class="sub">${esc(d.desc)}</div><div class="sub">${fd(d.date)}</div><div class="row">${photosOf(d.id).map(p=>`<img src="${p.thumb}" style="width:56px;height:56px;margin:6px 0 0" data-a="open" data-id="${p.id}">`).join('')}</div>${act(d)}</div>`).join('')}</div>`:empty('No hay datos en esta vista.','detail')}`},
@@ -132,8 +134,11 @@ const V={
   return `<h1>Momentos</h1><div class="row"><button class="btn" data-a="mode" data-m="${mmode=='cal'?'list':'cal'}">${mmode=='cal'?'Vista lista':'Vista calendario'}</button><select class="btn" id="yr">${[['','Todos los años'],...yrs.map(y=>[y,y])].map(o=>`<option value="${o[0]}" ${o[0]==yr?'selected':''}>${o[1]}</option>`).join('')}</select><button class="p" data-a="new" data-t="moment">+ Momento</button></div><br>${body}`},
  gal(){const ps=live('photo').filter(p=>(!alb||p.album==alb)&&hit(p)).sort((a,b)=>b.date.localeCompare(a.date));
   return `<h1>Galería</h1><div class="row"><select class="btn" id="alb">${[['','Todas'],...live('album').map(a=>[a.id,a.name])].map(o=>`<option value="${o[0]}" ${o[0]==alb?'selected':''}>${esc(o[1])}</option>`).join('')}</select><button class="btn" data-a="new" data-t="album">+ Álbum</button>${alb?`<button class="btn" data-a="del" data-id="${alb}">Eliminar álbum</button>`:''}<button class="p" data-a="new" data-t="photo">+ Fotografías</button></div><br>${ps.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${ps.map(p=>`<div class="card ph"><img src="${p.thumb}" data-a="open" data-id="${p.id}"><div class="row" style="position:absolute;bottom:4px;left:4px"><button class="btn sm" data-a="edit" data-t="photo" data-id="${p.id}">✎</button><button class="btn sm" data-a="del" data-id="${p.id}">🗑</button></div></div>`).join('')}</div>`:empty('La galería está vacía.','photo')}`},
- not(){const ns=live('note').filter(hit).sort((a,b)=>(b.fav-a.fav)||b.mod.localeCompare(a.mod));
-  return `<h1>Notas</h1><button class="p" data-a="new" data-t="note">+ Nota</button><br><br>${ns.length?`<div class="grid">${ns.map(n=>`<div class="card"><b>${n.fav?'★ ':''}${esc(n.title)}</b><p class="sub" style="white-space:pre-wrap">${esc(n.body)}</p><div class="sub">Modificada: ${new Date(n.mod).toLocaleDateString('es-MX')}</div>${act(n)}</div>`).join('')}</div>`:empty('No hay notas.','note')}`},
+ son(){const ss=live('song').filter(hit).sort((a,b)=>(b.fav-a.fav)||b.mod.localeCompare(a.mod));
+  return `<h1>Canciones favoritas</h1><button class="p" data-a="new" data-t="song">+ Canción</button><br><br>${ss.length?`<div class="grid">${ss.map(x=>`<div class="card"><b>${x.fav?'★ ':''}♪ ${esc(x.title)}</b><div class="sub">${esc(x.artist)}</div><p class="sub" style="white-space:pre-wrap">${esc(x.desc)}</p>${/^https?:\/\//.test(x.link||'')?`<a class="btn sm" style="text-decoration:none;display:inline-block" href="${esc(x.link)}" target="_blank" rel="noopener">Escuchar</a>`:''}${act(x)}</div>`).join('')}</div>`:empty('Aún no hay canciones guardadas.','song')}`},
+ fec(){const nd=f=>{const d=new Date(f.date+'T12:00');if(!f.yearly)return d;const n=new Date();n.setHours(12,0,0,0);let y=new Date(n.getFullYear(),d.getMonth(),d.getDate(),12);if(y<n)y=new Date(n.getFullYear()+1,d.getMonth(),d.getDate(),12);return y},
+  left=f=>{const n=new Date();n.setHours(12,0,0,0);return Math.round((nd(f)-n)/864e5)},fs=live('date').filter(hit).map(f=>({f,n:left(f)})).sort((a,b)=>((a.n<0)-(b.n<0))||(a.n<0?b.n-a.n:a.n-b.n));
+  return `<h1>Fechas importantes</h1><button class="p" data-a="new" data-t="date">+ Fecha</button><br><br>${fs.length?`<div class="grid">${fs.map(({f,n})=>{const k=f.yearly?nd(f).getFullYear()-new Date(f.date+'T12:00').getFullYear():0;return `<div class="card"><b>${esc(f.title)}</b><div class="sub">${fd(f.date)}${f.yearly?' · cada año':''}</div><div class="st" style="font-size:20px">${n==0?'Hoy':n>0?`En ${n} día${n==1?'':'s'}`:`Hace ${-n} día${n==-1?'':'s'}`}${k>0?` · ${k} año${k==1?'':'s'}`:''}</div><p class="sub" style="white-space:pre-wrap">${esc(f.desc)}</p>${act(f)}</div>`}).join('')}</div>`:empty('Aún no hay fechas importantes.','date')}`},
  set(){const tr=D.filter(i=>i.del&&!i.purged);
   return `<h1>Configuración</h1><h2>Apariencia</h2><div class="sub">Tema oscuro con paleta azul navy (fijo en esta versión).</div>
   <h2>Sincronización</h2>${acct()}
